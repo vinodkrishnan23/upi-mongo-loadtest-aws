@@ -1,0 +1,195 @@
+{
+  "uid": "fss-demo-mongo",
+  "title": "FSS Mongo payment demo",
+  "tags": ["k6", "fss", "mongodb"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "2s",
+  "time": { "from": "now-45m", "to": "now" },
+  "templating": { "list": [] },
+  "annotations": { "list": [] },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Live payments / sec",
+      "description": "Derivative of k6 iterations counter (one iteration = one payment attempt).",
+      "type": "stat",
+      "gridPos": { "h": 5, "w": 24, "x": 0, "y": 0 },
+      "datasource": { "type": "influxdb", "uid": "k6influx" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "SELECT non_negative_derivative(mean(\"value\"), 1s) FROM \"iterations\" WHERE $timeFilter GROUP BY time(1s) fill(null)",
+          "rawQuery": true
+        }
+      ],
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "value_and_name"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "decimals": 0,
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 20,
+      "title": "p50 (ms) — measured only",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 8, "x": 0, "y": 5 },
+      "datasource": { "type": "influxdb", "uid": "k6influx" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "SELECT mean(\"med\") FROM \"payment_duration_measured\" WHERE $timeFilter GROUP BY time(2s) fill(null)",
+          "rawQuery": true
+        }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "textMode": "value" },
+      "fieldConfig": {
+        "defaults": { "unit": "ms", "decimals": 1, "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] } },
+        "overrides": []
+      }
+    },
+    {
+      "id": 21,
+      "title": "p95 (ms) — measured only",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 8, "x": 8, "y": 5 },
+      "datasource": { "type": "influxdb", "uid": "k6influx" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "SELECT mean(\"p(95)\") FROM \"payment_duration_measured\" WHERE $timeFilter GROUP BY time(2s) fill(null)",
+          "rawQuery": true
+        }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "textMode": "value" },
+      "fieldConfig": {
+        "defaults": { "unit": "ms", "decimals": 1, "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] } },
+        "overrides": []
+      }
+    },
+    {
+      "id": 22,
+      "title": "p99 (ms) — SLA 20ms",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 8, "x": 16, "y": 5 },
+      "datasource": { "type": "influxdb", "uid": "k6influx" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "SELECT mean(\"p(99)\") FROM \"payment_duration_measured\" WHERE $timeFilter GROUP BY time(2s) fill(null)",
+          "rawQuery": true
+        }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "textMode": "value" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "decimals": 1,
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 20 }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "DB ops / sec — relational (10× payments) vs Mongo model (3× payments)",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 9 },
+      "datasource": { "type": "influxdb", "uid": "k6influx" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "SELECT non_negative_derivative(mean(\"value\"), 1s) FROM \"relational_db_ops_theoretical\" WHERE $timeFilter GROUP BY time(1s) fill(null)",
+          "rawQuery": true,
+          "alias": "Relational ×10"
+        },
+        {
+          "refId": "B",
+          "query": "SELECT non_negative_derivative(mean(\"value\"), 1s) FROM \"mongo_db_ops_actual\" WHERE $timeFilter GROUP BY time(1s) fill(null)",
+          "rawQuery": true,
+          "alias": "Mongo ×3"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "ops", "decimals": 0 }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+    {
+      "id": 4,
+      "title": "Payment success rate (excludes deliberate insufficient-funds path)",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 12, "x": 0, "y": 16 },
+      "datasource": { "type": "influxdb", "uid": "k6influx" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "SELECT mean(\"value\") FROM \"payment_success_rate\" WHERE $timeFilter GROUP BY time(5s) fill(null)",
+          "rawQuery": true
+        }
+      ],
+      "options": { "reduceOptions": { "calcs": ["mean"], "fields": "", "values": false }, "textMode": "value_and_name" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 3,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 0.995 },
+              { "color": "green", "value": 0.999 }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "title": "Active VUs",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "datasource": { "type": "influxdb", "uid": "k6influx" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "SELECT mean(\"value\") FROM \"vus\" WHERE $timeFilter GROUP BY time($__interval) fill(null)",
+          "rawQuery": true
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "none", "decimals": 0 }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+    {
+      "id": 6,
+      "title": "Payment feed (sparse sample via DEMO_INFLUX_WRITE)",
+      "type": "table",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 24 },
+      "datasource": { "type": "influxdb", "uid": "k6influx" },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "SELECT \"payer\", \"payee\", \"amount\", \"ms\" FROM \"payment_feed\" WHERE $timeFilter ORDER BY time DESC LIMIT 5",
+          "rawQuery": true,
+          "format": "table"
+        }
+      ],
+      "options": { "showHeader": true }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+# Manual MongoDB fallback (only if Terraform bootstrap did not initiate the RS or create users).
+# Normal path: terraform apply with mongodb_create_initial_root_user = true — see repo README.md "Step 2".
+# Replace member IPs with: terraform output -json member_private_ips
+# replica set _id must match replica_set_name in terraform.tfvars (often rs0).
+
+sudo systemctl status mongod
+sudo ss -lntp | grep 27017
+sudo tail -200 /var/log/mongo-bootstrap.log
+journalctl -u mongod -b --no-pager | tail -80
+
+
+rs.initiate({
+  _id: "rs0",
+  members: [
+    { _id: 0, host: "10.0.0.50:27017" },
+    { _id: 1, host: "10.0.16.50:27017" },
+    { _id: 2, host: "10.0.32.50:27017" }
+  ]
+})
+
+rs.status()
+
+use admin
+db.createUser({
+  user: "rootfss",
+  pwd: "rootfss",
+  roles: [{ role: "root", db: "admin" }]
+})

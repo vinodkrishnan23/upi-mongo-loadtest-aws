@@ -1,0 +1,78 @@
+aws_region = "ap-south-1"
+vpc_id     = "vpc-xxxxxxxx"
+
+extra_tags = {
+  purpose     = "opportunity"
+  "expire-on" = "2027-01-01"
+  owner       = "you@example.com"
+}
+
+# --- Optional AWS credentials (omit to use env / ~/.aws/credentials / SSO) ---
+# If set here or in a gitignored `*.auto.tfvars`, Terraform uses them for the provider.
+# aws_access_key_id     = "AKIAxxxxxxxxxxxxxxxx"
+# aws_secret_access_key = "your-secret-access-key"
+# aws_session_token     = null # set when using temporary credentials (STS)
+
+# Three subnets (same VPC; often public subnet IDs). Set associate_public_ip_address = false so members have no public IP.
+subnet_ids = [
+  "subnet-aaaaaaaa",
+  "subnet-bbbbbbbb",
+  "subnet-cccccccc",
+]
+
+mongodb_client_cidr = ["10.20.0.0/16"]
+
+# Optional: extra SG IDs only (see README).
+# additional_security_group_ids = ["sg-xxxxxxxx"]
+
+# Optional: SSH directly to MongoDB nodes (not needed if you use a bastion only).
+allowed_ssh_cidr = null
+
+# If SSH from your Terraform bastion to MongoDB still times out, you may be using a different jump host
+# (no bastion SG). Set true to allow TCP 22 from the whole VPC CIDR, then tighten later.
+# mongodb_ssh_allowed_from_vpc = false
+
+associate_public_ip_address = false
+
+# Optional bastion (public subnet in same VPC, mongosh preinstalled). Set both or omit.
+# bastion_public_subnet_id   = "subnet-your-public-subnet"
+# bastion_allowed_ssh_cidr   = ["203.0.113.10/32"]
+# bastion_instance_type      = "t3.small"
+
+# Optional: restrict net.bindIp to one IP after first boot
+# mongod_bind_ip = "10.20.1.10"
+
+instance_type       = "m7i.4xlarge" # 16 vCPU, 64 GiB RAM — confirm SKU in region
+data_volume_size_gb = 1000        # 1 TB; data_volume_type default gp3 with AWS default IOPS/throughput
+
+# Optional gp3 tuning (omit for defaults: 3000 IOPS, 125 MB/s)
+# data_volume_iops       = 6000
+# data_volume_throughput = 250
+
+mongodb_version = "8.3"
+mongodb_major   = 8
+replica_set_name = "rs0"
+
+# Bootstrap on first member: waits for local mongod + all peers:27017, settle sleep, rs.initiate, then admin user.
+# mongodb_create_initial_root_user          = true   # default
+# mongodb_initial_root_username              = "root_fss"
+# mongodb_initial_root_password              = "root_fss" # default; set null for random password (see output / SSM)
+# mongodb_bootstrap_peer_stabilize_seconds  = 60     # default; increase if rs.initiate races slow peers
+
+# Optional EC2 Name tags (three strings, subnet_ids order); default is <replica_set_name>-mongodb-1..3
+# member_instance_names = ["my-mongo-1", "my-mongo-2", "my-mongo-3"]
+
+# Stable host index inside each subnet CIDR (must be free in all three subnets).
+# mongodb_private_ip_hostnum = 50
+
+# Optional MongoDB Enterprise repo credentials (if repo.mongodb.com requires them for your subscription)
+# mongodb_enterprise_repo_username = ""
+# mongodb_enterprise_repo_password = ""
+
+# --- SSH: use your PEM via its public key (Terraform creates the EC2 key pair) ---
+# ssh-keygen -y -f ~/.ssh/my-key.pem > ~/.ssh/my-key.pub
+# ssh_public_key_file = "/Users/you/.ssh/my-key.pub"
+# ec2_key_pair_name   = "my-mongodb-rs-key" # optional; default is "<replica_set_name>-ec2-key"
+
+# Or use an existing key pair name already in AWS (leave ssh_public_key_file unset):
+# key_name = "my-existing-keypair"

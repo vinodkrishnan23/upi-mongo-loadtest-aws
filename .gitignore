@@ -1,0 +1,53 @@
+# --- Terraform (state + secrets) ---
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Commit **.terraform.lock.hcl** for reproducible provider versions (do not add it here).
+
+# Never commit real variable values (passwords, keys, session tokens).
+# `*.tfvars` covers `terraform.tfvars` and any other `*.tfvars` files.
+# Keep only `*.tfvars.example` (and similar) in git — copy to `terraform.tfvars` locally.
+*.auto.tfvars
+.terraform.tfvars
+# Files ending in `.tfvars` only (not `*.tfvars.example`).
+*.tfvars
+*.tfvars.json
+
+# --- AWS / cloud credentials ---
+.aws/credentials
+.aws/config
+*.pem
+*.ppk
+id_rsa
+id_ed25519
+*_rsa
+*_ed25519
+!*.pub
+
+# --- App env ---
+.env
+.env.*
+!.env.example
+
+# --- Node ---
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+*.log

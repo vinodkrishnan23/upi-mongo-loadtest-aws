@@ -1,0 +1,42 @@
+# Metrics + UI for the FSS payment demo. MongoDB runs elsewhere (Atlas or your Terraform RS).
+# Usage:
+#   docker compose up -d
+#   cd seed && npm ci && MONGO_URI='...' node seed.mjs
+#   docker compose --profile load build k6
+#   MONGO_URI='...' docker compose --profile load up k6
+services:
+  influxdb:
+    image: influxdb:1.8
+    ports:
+      - "8086:8086"
+    environment:
+      INFLUXDB_DB: k6
+
+  grafana:
+    image: grafana/grafana:11.5.2
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_DEFAULT_THEME: dark
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - influxdb
+
+  k6:
+    profiles: ["load"]
+    build:
+      context: ./k6
+      dockerfile: Dockerfile
+    environment:
+      MONGO_URI: ${MONGO_URI:?set MONGO_URI to your replica set URI with w=majority}
+      DEMO_INFLUX_WRITE: http://influxdb:8086
+      K6_OUT: influxdb=http://influxdb:8086/k6
+    volumes:
+      - ./k6/payment-scenarios.js:/scripts/payment-scenarios.js:ro
+    command: ["run", "/scripts/payment-scenarios.js"]
+    depends_on:
+      - influxdb

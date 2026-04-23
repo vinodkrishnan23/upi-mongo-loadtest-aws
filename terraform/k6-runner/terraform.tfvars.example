@@ -1,0 +1,34 @@
+aws_region = "ap-south-1"
+vpc_id     = "vpc-xxxxxxxx"
+subnet_id  = "subnet-xxxxxxxx" # place close to MongoDB for low RTT
+
+# --- Optional AWS credentials (same pattern as terraform/mongodb-enterprise-rs) ---
+# Prefer gitignored `aws.auto.tfvars` for keys. If all three lines are omitted, use env / ~/.aws/credentials / SSO.
+# aws_access_key_id     = "AKIAxxxxxxxxxxxxxxxx"
+# aws_secret_access_key = "your-secret-access-key"
+# aws_session_token     = null # set when using temporary credentials (STS)
+
+# SSH from your public IP — pick ONE approach:
+# A) Auto: allow the IPv4 of the machine running `terraform plan` / `apply` (needs HTTPS to checkip.amazonaws.com).
+allowed_ssh_cidr_auto = true
+# B) Manual: set allowed_ssh_cidr_auto = false and list explicit /32s:
+# allowed_ssh_cidr_auto = false
+# allowed_ssh_cidr      = ["203.0.113.10/32"]
+
+extra_tags = {
+  purpose     = "perf-demo"
+  "expire-on" = "2027-01-01"
+  owner       = "you@example.com"
+}
+
+# 64 vCPU (\"64 cores\") in many regions:
+instance_type = "c7i.16xlarge"
+instance_name = "k6-runner"
+
+# --- SSH key ---
+# If set, Terraform creates an EC2 key pair from this public key:
+ssh_public_key_file = "/path/to/key.pub"
+
+# Or use an existing keypair name instead:
+# key_name = "my-existing-keypair"
+
